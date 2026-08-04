@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Studiorabbit — Architecture, Interiors &amp; Real Estate · Bengaluru since 1983</title>
+<meta name="description" content="Studiorabbit is a Bengaluru studio practising architecture, interior design, project management and real estate advisory. Founded 1983 in Koramangala. Formerly Interiorabbit." />
+<meta name="theme-color" content="#08090A" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090A'/%3E%3Cpath d='M12 4.6A7.4 7.4 0 0 1 19.4 12H12z' fill='%23F0B429'/%3E%3Ccircle cx='12' cy='12' r='7.4' fill='none' stroke='%23F2F0EC' stroke-width='1.15'/%3E%3Cpath d='M12 0.6v6.2M12 17.2v6.2M0.6 12h6.2M17.2 12h6.2' stroke='%23F2F0EC' stroke-width='1.15'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&family=Schibsted+Grotesk:wght@400..700&family=Azeret+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<!--
+THESIS: One studio carries a building from land to drawing to fit-out to resale.
+FILM: A single walkthrough runs behind the whole document, ungraded and full colour, its
+playhead bound to page scroll and folded so the descent walks in and back out again.
+SURFACE: Nothing sits behind the type. No cards, no panels, no pools, no bands — every
+background on this page is transparent and the film shows through all of it. Legibility
+is carried entirely by a tight shadow on the glyphs themselves.
+MOTION: Blocks slide in and back out against their distance from the viewport centre, and
+the Works gallery converts vertical scroll into horizontal travel while it holds the
+viewport. Nothing moves on its own — every motion on this page is paid for by scrolling.
+REGISTER: Linear's restraint (weight-560 display, hairline rules, .14s transitions),
+carrying Studiorabbit's gold.
+-->
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Fixed for the life of the document. script.js drives currentTime from total page
+     scroll; nothing here is filtered, tinted, dimmed, scaled or re-encoded — the MP4 is
+     a stream copy of the source, verified byte-identical. No WebM: producing one would
+     mean re-encoding, and H.264 is carried by every current browser anyway. -->
+<div class="film" data-film aria-hidden="true">
+  <video class="film-el" poster="media/hero-scrub-poster.jpg"
+         muted playsinline preload="none"
+         disablepictureinpicture disableremoteplayback>
+    <source src="media/hero-scrub.mp4" type="video/mp4" />
+  </video>
+</div>
+
+<div class="scanline" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="mark" href="#top">
+    <svg class="mark-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 4.6A7.4 7.4 0 0 1 19.4 12H12z" fill="var(--gold)"/>
+      <circle cx="12" cy="12" r="7.4" fill="none" stroke="currentColor" stroke-width="1.15"/>
+      <path d="M12 0.6v6.2M12 17.2v6.2M0.6 12h6.2M17.2 12h6.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="square"/>
+    </svg>
+    <span class="mark-name">Studio<em>rabbit</em></span>
+  </a>
+
+  <nav class="nav-links" aria-label="Primary">
+    <a href="#works">Works</a>
+    <a href="#studio">Studio</a>
+    <a href="#services">Services</a>
+    <a href="#sectors">Sectors</a>
+    <a href="#land">Real&nbsp;estate</a>
+  </nav>
+
+  <div class="nav-end">
+    <span class="clock" aria-label="Local time in Bengaluru">
+      <span class="clock-city">Bengaluru</span>
+      <time class="clock-time" id="clock" datetime="">--:--</time>
+    </span>
+    <a href="#contact" class="btn btn-solid">Open a file</a>
+    <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Menu">
+      <i></i><i></i>
+    </button>
+  </div>
+</header>
+
+<div class="drawer" id="drawer" hidden>
+  <nav aria-label="All sections">
+    <a href="#works">Works</a>
+    <a href="#studio">Studio</a>
+    <a href="#services">Services</a>
+    <a href="#sectors">Sectors</a>
+    <a href="#land">Real estate</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <p class="drawer-meta">12°56'06"N&nbsp;&nbsp;77°37'25"E<br>Koramangala, Bengaluru</p>
+</div>
+
+<main id="main">
+
+  <!-- ============================ HERO ============================ -->
+  <section class="hero" id="top">
+    <div class="hero-tag" data-drift>
+      <span class="dot" aria-hidden="true"></span>
+      <span>Est. 1983 · Koramangala, Bengaluru</span>
+    </div>
+
+    <div class="hero-panel" data-drift data-slide>
+      <h1 class="display">
+        From land<br>
+        <span class="accent">to keys.</span>
+      </h1>
+      <p class="lede">Architects and interior designers in Bengaluru since 1983 — and now the
+      people who help you buy, sell and hold the buildings themselves.</p>
+
+      <div class="hero-actions">
+        <a href="#contact" class="btn btn-solid btn-lg">
+          Let's meet
+          <span class="btn-badge" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </a>
+        <a href="#works" class="btn btn-ghost btn-lg">See the work</a>
+      </div>
+    </div>
+
+    <div class="hero-meta" data-drift>
+      <div class="meta-cell"><span class="k">Practice</span><span class="v">Architecture · Interiors</span></div>
+      <div class="meta-cell"><span class="k">Also</span><span class="v">Project management · Real estate</span></div>
+      <div class="meta-cell"><span class="k">Formerly</span><span class="v">Interiorabbit</span></div>
+    </div>
+  </section>
+
+  <!-- ============================ STUDIO ============================ -->
+  <section class="sec" id="studio">
+    <div class="wrap">
+      <div class="sec-head" data-drift data-slide>
+        <div>
+          <span class="chapter">1.0 &nbsp;Studio</span>
+          <h2 class="h2" data-reveal>We learned the site before the drawing.</h2>
+        </div>
+        <p class="sec-note" data-reveal>Studiorabbit began in 1983 as a construction contracting firm
+        and spent four decades becoming a design studio. That order is why our drawings
+        survive contact with a contractor.</p>
+      </div>
+
+      <div class="rows">
+        <article class="row" data-reveal data-drift data-slide>
+          <span class="row-n">01</span>
+          <div>
+            <h3>Aesthetics and function are one problem</h3>
+            <p>Veteran site knowledge sits beside a Gen&nbsp;Z read of how people now want to live
+            and work. Vastu is held alongside the plan, never bolted onto it.</p>
+          </div>
+        </article>
+        <article class="row" data-reveal data-drift data-slide>
+          <span class="row-n">02</span>
+          <div>
+            <h3>Seven sectors, one standard of care</h3>
+            <p>From a family home to a hospital wing: the same studio, the same bench, and the
+            same people answering for it.</p>
+          </div>
+        </article>
+        <article class="row" data-reveal data-drift data-slide>
+          <span class="row-n">03</span>
+          <div>
+            <h3>One accountable party, title to handover</h3>
+            <p>The studio that closes the deal can design, fit out and manage what follows. No
+            hand-off, no one to blame but us.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ WORKS ============================ -->
+  <!-- Taller than the viewport by exactly the track's overflow: script.js pins the
+       inner and converts that extra vertical distance into horizontal travel. -->
+  <section class="sec pin" id="works" data-pin>
+    <div class="pin-inner">
+      <div class="wrap">
+        <div class="sec-head" data-drift data-slide>
+          <div>
+            <span class="chapter">2.0 &nbsp;Selected work</span>
+            <h2 class="h2" data-reveal>Prime works.</h2>
+          </div>
+          <p class="sec-note" data-reveal>Keep scrolling — the strip travels sideways, then
+          hands you back to the page. Photography is indicative; plates are being reshot.</p>
+        </div>
+      </div>
+
+      <div class="pin-track" data-pin-track id="strip" tabindex="0" aria-label="Selected projects">
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1100&auto=format&fit=crop" alt="Residential tower interior with full-height glazing" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Residential</span><h3>27 Summit</h3><span class="yr">2023</span></div>
+      </article>
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1100&auto=format&fit=crop" alt="Contemporary villa with clean horizontal massing" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Residential</span><h3>A Contemporary Villa</h3><span class="yr">2022</span></div>
+      </article>
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?q=80&w=1100&auto=format&fit=crop" alt="Open-plan workplace with glazed meeting rooms" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Commercial</span><h3>Sleek Modern Office</h3><span class="yr">2024</span></div>
+      </article>
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1621293954908-907159247fc8?q=80&w=1100&auto=format&fit=crop" alt="Hospitality lobby with timber walls and designer seating" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Hospitality</span><h3>Lobby, MG Road</h3><span class="yr">2024</span></div>
+      </article>
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=1100&auto=format&fit=crop" alt="Compact city apartment with warm timber and soft daylight" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Residential</span><h3>A Contemporary Flat</h3><span class="yr">2023</span></div>
+      </article>
+      <article class="work">
+        <figure><img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=1100&auto=format&fit=crop" alt="Retail interior with open racks and warm lighting" loading="lazy" width="1100" height="825" /></figure>
+        <div class="work-meta"><span class="tag">Retail</span><h3>Indiranagar Store</h3><span class="yr">2025</span></div>
+      </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ SERVICES ============================ -->
+  <section class="sec" id="services">
+    <div class="wrap">
+      <div class="sec-head" data-drift data-slide>
+        <div>
+          <span class="chapter">3.0 &nbsp;Capability</span>
+          <h2 class="h2" data-reveal>Five disciplines, one roof.</h2>
+        </div>
+        <p class="sec-note" data-reveal>Which is the point: the hand that draws the plan is the
+        hand that reads the market.</p>
+      </div>
+
+      <ol class="svc" data-drift data-slide>
+        <li data-reveal>
+          <span class="svc-n">01</span>
+          <div>
+            <h3>Architecture</h3>
+            <p>Concept through structural sign-off. New builds, and buildings asked to become
+            something they were not.</p>
+          </div>
+          <svg class="svc-go" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 10.4 10.4 3.6M5.1 3.6h5.3v5.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
+        </li>
+        <li data-reveal>
+          <span class="svc-n">02</span>
+          <div>
+            <h3>Interior design &amp; décor</h3>
+            <p>Spatial planning, materials, joinery and furnishing, resolved for how the room
+            is actually lived in.</p>
+          </div>
+          <svg class="svc-go" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 10.4 10.4 3.6M5.1 3.6h5.3v5.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
+        </li>
+        <li data-reveal>
+          <span class="svc-n">03</span>
+          <div>
+            <h3>Project management</h3>
+            <p>Budgets, vendors, sequencing and site supervision, held to the drawing.</p>
+          </div>
+          <svg class="svc-go" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 10.4 10.4 3.6M5.1 3.6h5.3v5.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
+        </li>
+        <li data-reveal>
+          <span class="svc-n">04</span>
+          <div>
+            <h3>Investment plans</h3>
+            <p>Structured entry into Bengaluru property for domestic, NRI and foreign investors.</p>
+          </div>
+          <svg class="svc-go" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 10.4 10.4 3.6M5.1 3.6h5.3v5.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
+        </li>
+        <li data-reveal>
+          <span class="svc-n">05</span>
+          <div>
+            <h3>Buy, sell, lease</h3>
+            <p>Transaction and brokerage across every sector we design for.</p>
+          </div>
+          <svg class="svc-go" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 10.4 10.4 3.6M5.1 3.6h5.3v5.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="square"/></svg>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================ SECTORS ============================ -->
+  <section class="sec" id="sectors">
+    <div class="wrap">
+      <div class="sec-head" data-drift data-slide>
+        <div>
+          <span class="chapter">4.0 &nbsp;Sectors</span>
+          <h2 class="h2" data-reveal>Where we build.</h2>
+        </div>
+      </div>
+
+      <div class="sect-grid">
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1717167398817-121e3c283dbb?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">01</span><span class="sect-t">Residential</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">02</span><span class="sect-t">Commercial</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1621293954908-907159247fc8?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">03</span><span class="sect-t">Hospitality</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">04</span><span class="sect-t">Retail</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1719934398679-d764c1410770?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">05</span><span class="sect-t">Healthcare</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1783263406501-30faa1f9e38d?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">06</span><span class="sect-t">Industrial</span>
+        </a>
+        <a class="sect" href="#contact" data-reveal>
+          <img src="https://images.unsplash.com/photo-1476888836370-f58a63db75ad?q=80&w=800&auto=format&fit=crop" alt="" loading="lazy" />
+          <span class="sect-n">07</span><span class="sect-t">Institutional</span>
+        </a>
+        <a class="sect sect-more" href="#contact" data-reveal>
+          <span class="sect-n">+</span><span class="sect-t">Tell us yours</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ LAND ============================ -->
+  <section class="sec" id="land">
+    <div class="wrap">
+      <div class="sec-head" data-drift data-slide>
+        <div>
+          <span class="chapter">5.0 &nbsp;Real estate</span>
+          <h2 class="h2" data-reveal>The land side.</h2>
+        </div>
+        <p class="sec-note" data-reveal>The reason the name changed. We advise on acquisition and
+        disposal, with the advantage that we can also tell you what the building will cost
+        to make good.</p>
+      </div>
+
+      <div class="rows">
+        <div class="row" data-reveal data-drift data-slide>
+          <span class="row-n">Stn. 1</span>
+          <div>
+            <h3>Survey</h3>
+            <p>Sourced and vetted opportunities across our seven sectors, read as buildings
+            rather than listings.</p>
+          </div>
+        </div>
+        <div class="row" data-reveal data-drift data-slide>
+          <span class="row-n">Stn. 2</span>
+          <div>
+            <h3>Structure</h3>
+            <p>Buy-side, sell-side or lease, with guidance for foreign and NRI investors built
+            into the process.</p>
+          </div>
+        </div>
+        <div class="row" data-reveal data-drift data-slide>
+          <span class="row-n">Stn. 3</span>
+          <div>
+            <h3>Improve</h3>
+            <p>Design, fit out and manage what follows — one accountable party from title to
+            handover.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ CONTACT ============================ -->
+  <section class="sec" id="contact">
+    <div class="wrap">
+      <div class="contact-panel" data-drift data-slide>
+        <div class="contact-left">
+          <span class="chapter">6.0 &nbsp;Contact</span>
+          <h2 class="h2" data-reveal>Open a file.</h2>
+          <p class="sec-note" data-reveal>A room, a plot, a portfolio. Tell us the starting
+          condition and we will tell you honestly whether we are the right studio.</p>
+
+          <dl class="cdl" data-reveal>
+            <div><dt>Studio</dt><dd>Koramangala, Bengaluru<br>Karnataka, India</dd></div>
+            <div><dt>Write to</dt><dd><a href="mailto:hello@studiorabbit.in">hello@studiorabbit.in</a></dd></div>
+            <div><dt>Since</dt><dd>1983 — formerly Interiorabbit</dd></div>
+          </dl>
+        </div>
+
+        <form class="cform" id="cform" novalidate>
+          <div class="frow">
+            <p class="fld">
+              <label for="f-name">Name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required />
+              <span class="ferr" data-err="f-name"></span>
+            </p>
+            <p class="fld">
+              <label for="f-phone">Telephone</label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" required />
+              <span class="ferr" data-err="f-phone"></span>
+            </p>
+          </div>
+          <p class="fld">
+            <label for="f-email">Email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+            <span class="ferr" data-err="f-email"></span>
+          </p>
+          <p class="fld">
+            <label for="f-sub">This concerns</label>
+            <select id="f-sub" name="subject">
+              <option>Architecture</option>
+              <option>Interior design &amp; décor</option>
+              <option>Project management</option>
+              <option>Real estate investment</option>
+              <option>Buy, sell or lease</option>
+            </select>
+          </p>
+          <p class="fld">
+            <label for="f-msg">The starting condition</label>
+            <textarea id="f-msg" name="message" rows="4" required></textarea>
+            <span class="ferr" data-err="f-msg"></span>
+          </p>
+          <button type="submit" class="btn btn-solid btn-lg btn-block">
+            <span class="btn-label">Send enquiry</span>
+            <span class="btn-badge" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+          <p class="fstatus" id="fstatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="#top">
+      <svg class="mark-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 4.6A7.4 7.4 0 0 1 19.4 12H12z" fill="var(--gold)"/>
+        <circle cx="12" cy="12" r="7.4" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <path d="M12 0.6v6.2M12 17.2v6.2M0.6 12h6.2M17.2 12h6.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="square"/>
+    </svg>
+        <span class="mark-name">Studio<em>rabbit</em></span>
+    </a>
+    <p>Architecture · Interiors · Project management · Real estate<br>
+    Koramangala, Bengaluru — formerly Interiorabbit, est. 1983</p>
+    <p class="foot-legal" id="year"></p>
+  </div>
+</footer>
+
+<!-- Reports scroll position through the walkthrough, including the fold back out. -->
+<div class="progress" data-progress aria-hidden="true"><i></i></div>
+
+<script src="script.js"></script>
+</body>
+</html>

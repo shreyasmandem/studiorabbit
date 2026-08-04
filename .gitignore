@@ -1,0 +1,20 @@
+# Local agent/editor state — not part of the site
+.claude/
+.codex/
+.cursor/
+.gemini/
+.agents/
+.playwright/
+.playwright-cli/
+
+# Dependencies and build scratch
+node_modules/
+package-lock.json
+*.log
+
+# Screenshots and working files
+*.png
+!media/*.png
+
+# Impeccable design-hook cache
+.impeccable/

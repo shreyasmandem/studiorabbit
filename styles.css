@@ -1,0 +1,526 @@
+/* ==========================================================================
+   Studiorabbit
+
+   The film is never graded, never boxed over, and never played. Its playhead is
+   bound to scroll and folded, so it advances only as far as the reader does and
+   walks back out on the way down the second half of the page.
+
+   Nothing sits behind the type. Every background on the page is transparent —
+   the film shows through all of it — and legibility is carried by a tight shadow
+   on the glyphs, sized to define the letterform rather than pool behind a block.
+   ========================================================================== */
+
+:root {
+  --bg:        #08090A;
+
+  --ink:       #FFFFFF;
+  --ink-2:     #E3E7EC;
+  --ink-3:     #AFB6BF;
+
+  --gold:      #F0B429;
+  --gold-lift: #FFD166;
+  --bad:       #E4785C;
+
+  --line:      rgba(255, 255, 255, 0.14);
+  --line-2:    rgba(255, 255, 255, 0.28);
+
+  --ease:  cubic-bezier(.25, .46, .45, .94);
+  --out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --quick: .14s;
+
+  --nav-h: 72px;
+  --wrap:  1180px;
+  --pad:   clamp(1.25rem, 5vw, 4rem);
+
+  /* Three faces, three jobs. Archivo carries identity and display: it holds real
+     weight at 800, which a single-weight serif could not, and heavy tight caps are
+     the register an architecture practice actually speaks in. Schibsted runs the
+     interface. Mono is restricted to what is literally measured — coordinates,
+     years, the clock. Mono as a "technical" costume is banned. */
+  --display: "Archivo", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --data: "Azeret Mono", ui-monospace, monospace;
+
+  /* Only the hero and the nav still sit on footage; everything on a content
+     band takes no shadow at all. */
+  --ts:    0 0 1px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.95), 0 2px 7px rgba(0,0,0,.65);
+  --ts-sm: 0 0 1px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.95), 0 1px 5px rgba(0,0,0,.7);
+}
+
+* { box-sizing: border-box; }
+/* `clip` rather than `hidden`: it contains stray overflow without creating a
+   scroll container, so the fixed film and sticky behaviour are unaffected. */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.62;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  /* Must be `clip`, not `hidden`. `hidden` makes body a scroll container, and a
+     sticky descendant then positions against that instead of the viewport — which
+     silently killed the pinned Works gallery. `clip` contains overflow without
+     creating a scroll container. */
+  overflow-x: clip;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 560; letter-spacing: -0.03em; line-height: 1.0; text-shadow: var(--ts); }
+.display, .h2 { font-family: var(--display); font-weight: 600; letter-spacing: -0.035em; }
+p { margin: 0; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 0; }
+
+.skip { position: fixed; left: -9999px; top: 0; z-index: 300; background: var(--gold); color: #14100A; padding: 0.75rem 1rem; font-weight: 600; }
+.skip:focus { left: 0; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--pad); }
+
+/* ==========================================================================
+   The film
+   ========================================================================== */
+.film { position: fixed; inset: 0; z-index: 0; background: var(--bg); pointer-events: none; overflow: hidden; }
+.film-el {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: 0; transition: opacity 1.2s var(--ease);
+}
+.film.ready .film-el { opacity: 1; }
+
+/* Fine texture only — stops large sky gradients banding on 8-bit panels. */
+.scanline {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.45;
+  background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 3px);
+}
+
+.nav, main, .foot, .drawer, .progress { position: relative; z-index: 2; }
+
+
+/* ==========================================================================
+   Scroll-linked entry and exit
+
+   Not a one-shot reveal. Every marked block is bound to its own distance from
+   the viewport centre for as long as it is on screen, so type slides up into
+   place on the way in and keeps going on the way out. --d runs -1 (entering
+   from below) → 0 (centred) → 1 (leaving above); --o is its visibility curve,
+   held flat through the reading zone and falling away only at the extremes.
+   Both are written by script.js.
+   ========================================================================== */
+[data-drift] {
+  transform: translate3d(0, calc(var(--d, 0) * -26px), 0);
+  will-change: transform;
+}
+
+/* Text travels further than furniture and fades at the edges of its run. */
+[data-slide] {
+  transform: translate3d(0, calc(var(--d, 0) * -64px), 0);
+  opacity: var(--o, 1);
+  will-change: transform, opacity;
+}
+
+/* Only the two display roles take blur — it is the expensive part, and on a
+   handful of elements it reads as depth of field rather than as a filter. */
+.display[data-slide], .h2[data-slide] {
+  transform: translate3d(0, calc(var(--d, 0) * -76px), 0);
+  filter: blur(calc((1 - var(--o, 1)) * 5px));
+}
+
+/* ==========================================================================
+   Nav
+   ========================================================================== */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: var(--nav-h);
+  display: flex; align-items: center; gap: 1.5rem;
+  padding-inline: var(--pad);
+  transition: background var(--quick) var(--ease);
+}
+/* A feathered band, not a bar — no border, nothing to see the bottom edge of. */
+.nav::before {
+  content: ""; position: absolute; inset: 0 0 -60% 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(5,6,8,0.92) 0%, rgba(5,6,8,0.62) 46%, rgba(5,6,8,0) 100%);
+  opacity: 0.9; transition: opacity var(--quick) var(--ease);
+}
+.nav.stuck::before { opacity: 1; }
+/* Datum line. It draws itself in once the page leaves the top rather than
+   snapping on, so the bar arrives instead of appearing. */
+.nav::after {
+  content: ""; position: absolute; left: var(--pad); right: var(--pad); bottom: 0; height: 1px;
+  background: var(--line); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.6s var(--out);
+}
+.nav.stuck::after { transform: scaleX(1); }
+
+.mark { display: inline-flex; align-items: center; gap: 0.55rem; text-shadow: var(--ts-sm); }
+.mark-glyph {
+  width: 18px; height: 18px; flex: none; color: var(--ink);
+  align-self: center; transform-origin: 50% 50%;
+  /* Bound to page progress: the mark turns a full revolution across the document,
+     so the thing you align by is itself tracking how far you have come. */
+  transform: rotate(calc(var(--film-p, 0) * 360deg));
+}
+.mark:hover .mark-glyph { color: var(--gold-lift); }
+/* Split identity: the practice solid, the name cut out. An outline is how a
+   drawing shows a thing that is planned rather than built — the right register
+   for a studio, and it stops the wordmark reading as set type. */
+.mark-name {
+  font-family: var(--display); font-weight: 800;
+  font-size: 1.06rem; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1;
+  display: inline-flex;
+}
+.mark-name em {
+  font-style: normal; color: transparent;
+  -webkit-text-stroke: 1.2px var(--gold);
+  transition: color var(--quick) var(--ease);
+}
+.mark:hover .mark-name em { color: var(--gold); }
+
+.nav-links { display: flex; gap: clamp(0.5rem, 1.6vw, 1.5rem); margin-left: auto; }
+.nav-links a {
+  position: relative; padding: 0.35rem 0;
+  font-size: 13.5px; font-weight: 450; letter-spacing: 0.005em;
+  color: var(--ink-2); opacity: 0.78; text-shadow: var(--ts-sm);
+  transition: opacity var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+/* The underline is measured out from the left, the way a dimension line is. */
+.nav-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--gold); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.32s var(--out);
+}
+.nav-links a:hover { opacity: 1; color: var(--ink); }
+.nav-links a:hover::after { transform: scaleX(1); }
+
+/* Real data, not filler: the studio keeps one office and this is the hour there. */
+.clock { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-right: 0.35rem; }
+.clock-city { font-family: var(--data); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
+.clock-time { font-family: var(--data); font-size: 12px; letter-spacing: 0.06em; color: var(--ink-2); font-variant-numeric: tabular-nums; text-shadow: var(--ts-sm); }
+
+.nav-end { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+.nav-links + .nav-end { margin-left: 1.25rem; }
+
+.burger { display: none; width: 38px; height: 38px; border: 1px solid var(--line-2); border-radius: 0; background: rgba(5,6,8,0.5); cursor: pointer; padding: 0; place-items: center; }
+.burger i { display: block; width: 15px; height: 1.5px; background: var(--ink); margin: 3px auto; }
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  height: 38px; padding-inline: 1rem;
+  border-radius: 0; border: 1px solid var(--line-2);
+  font-size: 14px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink);
+  background: rgba(5,6,8,0.42);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  cursor: pointer; white-space: nowrap; text-shadow: var(--ts-sm);
+  transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
+}
+.btn:hover { background: rgba(5,6,8,0.68); border-color: rgba(255,255,255,0.42); }
+.btn:active { transform: translateY(1px); }
+
+.btn-solid { background: var(--gold); border-color: var(--gold); color: #14100A; font-weight: 700; text-shadow: none; backdrop-filter: none; box-shadow: 0 8px 30px -10px rgba(240,180,41,0.7); }
+.btn-solid:hover { background: var(--gold-lift); border-color: var(--gold-lift); color: #14100A; }
+
+.btn-lg { height: 52px; padding-inline: 1.25rem 0.45rem; font-size: 15.5px; }
+.btn-ghost.btn-lg { padding-inline: 1.5rem; }
+.btn-block { width: 100%; justify-content: space-between; }
+
+.btn-badge { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 0; background: rgba(0,0,0,0.20); transition: transform var(--quick) var(--ease); }
+.btn-badge svg { width: 15px; height: 15px; }
+.btn:hover .btn-badge { transform: translateX(3px); }
+
+/* ==========================================================================
+   Hero
+   ========================================================================== */
+/* The hero is the one place type still sits on the film, so the composition does
+   the work: content is anchored low into a full-width dissolve, letting the top
+   two-thirds of the frame run clean. The gradient spans the whole viewport edge
+   to edge — it is the page's structure, the same move the content bands make,
+   not a shadow trailing a paragraph.
+
+   This is not decoration. Measured against frame 1, white type over the marble
+   scored 1.03:1 at the brightest pixels. */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  gap: clamp(1.25rem, 3.5vh, 2.5rem);
+  padding: calc(var(--nav-h) + 5vh) var(--pad) 5vh;
+  max-width: var(--wrap); margin-inline: auto;
+}
+.hero-tag { order: -1; }
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 0.6rem; align-self: flex-start;
+  font-family: var(--data); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--ink); text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 2px 16px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.7);
+}
+.hero-tag .dot { width: 6px; height: 6px; border-radius: 0; background: var(--gold); box-shadow: 0 0 12px 2px rgba(240,180,41,0.6); }
+
+.hero-panel { align-self: flex-start; max-width: 46rem; }
+
+/* With every scrim removed, display type has to hold its own edge against a bright
+   frame. paint-order puts the dark stroke BEHIND the fill, so the glyph keeps its
+   exact shape and gains a hugging contour. It is not a box, a halo or a pool — it
+   ends exactly where the letter ends. Lighter than it was for the serif, because
+   800-weight stems carry themselves. */
+.display, .h2 {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.5px rgba(5, 6, 8, 0.58);
+}
+
+/* 6rem is the display ceiling; the serif reads larger than the grotesk did at the
+   same size, and its lower contrast wants a touch more line height. */
+.display {
+  font-size: clamp(3rem, 7.8vw, 5.6rem); text-wrap: balance;
+  text-shadow: var(--ts); letter-spacing: -0.045em; line-height: 0.92;
+}
+.display .accent { font-style: normal; }
+.display .accent { color: var(--gold); text-shadow: 0 1px 2px rgba(0,0,0,.5), 0 4px 40px rgba(240,180,41,.35); }
+
+.lede {
+  margin-top: 1.5rem; max-width: 33rem;
+  font-size: clamp(1.05rem, 1.45vw, 1.2rem); line-height: 1.55; color: var(--ink-2);
+  text-shadow: var(--ts);
+}
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.25rem; }
+
+.hero-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 3.5rem; }
+.meta-cell { display: flex; flex-direction: column; gap: 0.15rem; }
+.meta-cell .k { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
+.meta-cell .v { font-size: 14px; color: var(--ink-2); text-shadow: var(--ts-sm); }
+
+/* ==========================================================================
+   Sections
+   ========================================================================== */
+.sec {
+  position: relative;
+  padding-block: clamp(6rem, 14vh, 10rem);
+  scroll-margin-top: calc(var(--nav-h) + 12px);
+}
+
+.sec-head {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.72fr);
+  gap: clamp(1.5rem, 4vw, 4rem); align-items: end;
+  margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+.chapter { display: block; margin-bottom: 1.1rem; font-family: var(--data); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.h2 { font-size: clamp(2.3rem, 5.4vw, 4.2rem); letter-spacing: -0.038em; text-wrap: balance;  text-shadow: var(--ts);}
+.sec-note { font-size: clamp(1rem, 1.25vw, 1.1rem); color: var(--ink-2); max-width: 38ch;  text-shadow: var(--ts);}
+
+[data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--out), transform 0.8s var(--out); }
+[data-reveal].seen { opacity: 1; transform: none; }
+
+/* ==========================================================================
+   Statement rows (was cards)
+   ========================================================================== */
+.rows { display: grid; gap: clamp(2.5rem, 6vw, 4.5rem); }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; max-width: 52rem; }
+.row-n { font-family: var(--data); font-size: 12px; letter-spacing: 0.12em; color: var(--gold); padding-top: 0.55rem;  text-shadow: var(--ts-sm);}
+.row h3 { font-family: var(--display); font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 600; letter-spacing: -0.025em; margin-bottom: 0.65rem; }
+.row p { font-size: 1rem; color: var(--ink-2); max-width: 46ch;  text-shadow: var(--ts);}
+.rows .row:nth-child(even) { margin-left: auto; }
+
+/* ==========================================================================
+   Works — vertical scroll drives horizontal travel
+
+   The section is taller than the viewport by exactly the strip's overflow. Its
+   inner sticks for that distance while the track translates sideways, so one
+   continuous downward scroll carries the gallery across and then releases into
+   the next section. Height is set from script.js because it depends on measured
+   track width, which depends on the font and the viewport.
+   ========================================================================== */
+.pin { position: relative; }
+.pin-inner {
+  position: sticky; top: 0; height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: clamp(1.5rem, 4vh, 3rem);
+  overflow: hidden;
+}
+.pin-track {
+  display: flex; gap: clamp(1rem, 2.5vw, 2rem);
+  padding-inline: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
+  width: max-content;
+  transform: translate3d(calc(var(--x, 0) * -1px), 0, 0);
+  will-change: transform;
+}
+/* Until JS measures, and on touch, it stays a normal scroller. */
+.pin:not(.pinned) .pin-inner { position: static; height: auto; overflow: visible; }
+.pin:not(.pinned) .pin-track {
+  transform: none; width: auto; overflow-x: auto; scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad); padding-block: 0.5rem 1.5rem; scrollbar-width: none;
+}
+.pin:not(.pinned) .pin-track::-webkit-scrollbar { display: none; }
+
+/* ==========================================================================
+   Works cards
+   ========================================================================== */
+.strip {
+  display: flex; gap: clamp(1rem, 2.5vw, 2rem); overflow-x: auto; overscroll-behavior-x: contain;
+  padding-inline: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
+  padding-block: 0.5rem 2rem;
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad);
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.strip.dragging { cursor: grabbing; scroll-snap-type: none; }
+
+.work { flex: 0 0 min(31rem, 80vw); scroll-snap-align: start; }
+.pinned .work { flex-basis: min(34rem, 74vw); }
+.work figure { margin: 0; overflow: hidden; border-radius: 0; aspect-ratio: 4 / 3; box-shadow: 0 30px 70px -30px rgba(0,0,0,0.85); }
+.work img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--out); }
+.work:hover img { transform: scale(1.045); }
+.work-meta { display: flex; align-items: baseline; gap: 0.85rem; padding-top: 1rem; }
+.work-meta h3 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; }
+.tag { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.yr { margin-left: auto; font-family: var(--data); font-size: 11px; color: var(--ink-3);  text-shadow: var(--ts-sm);}
+
+/* ==========================================================================
+   Services — hairlines only
+   ========================================================================== */
+.svc { list-style: none; margin: 0; padding: 0; }
+.svc li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: center; padding-block: clamp(1.5rem, 3vw, 2.25rem);
+  border-top: 1px solid var(--line);
+}
+.svc li:last-child { border-bottom: 1px solid var(--line); }
+
+/* The row nudge moves the contents, not the box. Animating padding-left here
+   re-solved the `minmax(0, 1fr)` track on every frame, which reflowed the row and
+   visibly re-wrapped the paragraph mid-transition. The rules stay put; only the
+   type slides. `.svc-go` is excluded because it carries its own transform. */
+.svc li > *:not(.svc-go) { transition: transform var(--quick) var(--ease); }
+.svc li:hover > *:not(.svc-go) { transform: translateX(7px); }
+.svc-n { font-family: var(--data); font-size: 12px; color: var(--gold);  text-shadow: var(--ts-sm);}
+.svc h3 { font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; letter-spacing: -0.028em; margin-bottom: 0.4rem; }
+.svc p { font-size: 15.5px; color: var(--ink-2); max-width: 54ch;  text-shadow: var(--ts);}
+.svc-go { color: var(--ink-3); font-size: 1.1rem; transition: transform var(--quick) var(--ease), color var(--quick) var(--ease);  text-shadow: var(--ts-sm);}
+.svc li:hover .svc-go { color: var(--gold); transform: translate(3px, -3px); }
+
+/* ==========================================================================
+   Sectors — bare plates
+   ========================================================================== */
+.sect-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.75rem, 1.6vw, 1.25rem); }
+.sect {
+  position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 0;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 0.15rem;
+  padding: 1.1rem; isolation: isolate;
+  box-shadow: 0 24px 60px -28px rgba(0,0,0,0.85);
+  transition: transform 0.5s var(--out);
+}
+.sect:hover { transform: translateY(-4px); }
+.sect img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; transition: opacity 0.5s var(--ease), transform 1s var(--out); }
+.sect:hover img { opacity: 1; transform: scale(1.06); }
+.sect::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5,6,8,0.94) 6%, rgba(5,6,8,0.42) 48%, rgba(5,6,8,0.06) 100%); }
+.sect-n { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; color: var(--gold);  text-shadow: var(--ts-sm);}
+.sect-t { font-size: 1.02rem; font-weight: 530;  text-shadow: var(--ts-sm);}
+.sect-more { justify-content: center; align-items: center; text-align: center; border: 1px solid var(--line); }
+.sect-more .sect-n { font-size: 1.7rem; }
+
+/* ==========================================================================
+   Contact
+   ========================================================================== */
+.contact-panel { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: clamp(2.5rem, 6vw, 5.5rem); }
+.contact-left .h2 { margin-bottom: 1.1rem; }
+
+.cdl { margin: 3rem 0 0; display: grid; gap: 1.4rem; }
+.cdl > div { display: grid; gap: 0.3rem; }
+.cdl dt { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.cdl dd { margin: 0; font-size: 15px; color: var(--ink-2);  text-shadow: var(--ts);}
+.cdl a { border-bottom: 1px solid var(--line-2); }
+.cdl a:hover { color: var(--gold); border-color: var(--gold); }
+
+/* Underlines rather than boxes — the film keeps showing through the field. */
+.cform { display: grid; gap: 1.6rem; align-content: start; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
+.fld { display: grid; gap: 0.45rem; margin: 0; }
+.fld label { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3);  text-shadow: var(--ts-sm);}
+.fld input, .fld select, .fld textarea {
+  width: 100%; font: inherit; font-size: 15.5px; color: var(--ink);
+  background: rgba(5,6,8,0.30); border: 0; border-bottom: 1px solid var(--line-2);
+  border-radius: 0; padding: 0.6rem 0.65rem;
+  transition: border-color var(--quick) var(--ease), background var(--quick) var(--ease);
+}
+.fld textarea { resize: vertical; min-height: 6.5rem; }
+.fld select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%); background-position: calc(100% - 16px) 56%, calc(100% - 11px) 56%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.fld select option { background: #0C0D10; color: var(--ink); }
+.fld input:focus, .fld select:focus, .fld textarea:focus { outline: none; border-bottom-color: var(--gold); background: rgba(5,6,8,0.55); }
+.fld.bad input, .fld.bad textarea { border-bottom-color: var(--bad); }
+.ferr { font-size: 12.5px; color: var(--bad); min-height: 1em;  text-shadow: var(--ts-sm);}
+.fstatus { font-size: 13.5px; color: var(--ink-2); min-height: 1.2em;  text-shadow: var(--ts-sm);}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.foot { padding-block: 4rem 3rem; }
+.foot-in { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; align-items: baseline; }
+.foot p { font-size: 13.5px; color: var(--ink-3);  text-shadow: var(--ts-sm);}
+.foot-legal { margin-left: auto; font-family: var(--data); font-size: 11px; }
+
+/* ==========================================================================
+   Progress
+   ========================================================================== */
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; z-index: 120; background: rgba(255,255,255,0.07); }
+.progress i { display: block; height: 100%; width: calc(var(--film-p, 0) * 100%); background: linear-gradient(90deg, rgba(240,180,41,0.35), var(--gold-lift)); }
+
+/* ==========================================================================
+   Drawer
+   ========================================================================== */
+.drawer[hidden] { display: none; }
+.drawer {
+  position: fixed; inset: 0; z-index: 99;
+  background: rgba(5,6,8,0.86); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  display: grid; align-content: center; gap: 0.25rem; padding: 1.5rem var(--pad);
+}
+.drawer nav { display: grid; }
+.drawer a { padding: 0.85rem 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.9rem, 7.5vw, 2.8rem); letter-spacing: -0.035em; text-transform: uppercase; }
+.drawer a:hover { color: var(--gold); }
+.drawer-meta { margin-top: 2rem; font-family: var(--data); font-size: 11px; color: var(--ink-3); line-height: 1.9; }
+
+/* ==========================================================================
+   Breakpoints
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .sect-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sec-head { grid-template-columns: 1fr; align-items: start; }
+  .contact-panel { grid-template-columns: 1fr; }
+  .rows .row:nth-child(even) { margin-left: 0; }
+}
+
+@media (max-width: 1080px) {
+  .clock { display: none; }
+}
+
+@media (max-width: 860px) {
+  .nav-links { display: none; }
+  .burger { display: grid; }
+  .nav-end { margin-left: auto; }
+  .svc li { grid-template-columns: auto minmax(0, 1fr); }
+  .svc-go { display: none; }
+  .hero-meta { gap: 1rem 2rem; }
+}
+
+@media (max-width: 560px) {
+  .frow { grid-template-columns: 1fr; }
+  .work { flex-basis: 84vw; }
+  .row { grid-template-columns: 1fr; gap: 0.5rem; }
+  .btn-solid.btn-lg { width: 100%; }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-slide], .display[data-slide], .h2[data-slide] { transform: none; opacity: 1; filter: none; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  [data-reveal] { opacity: 1; transform: none; }
+  [data-drift] { transform: none; }
+}
