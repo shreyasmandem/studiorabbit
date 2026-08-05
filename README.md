@@ -10,7 +10,8 @@ Static: three files and a video. No build step, no dependencies, no framework.
 ```
 index.html      markup
 styles.css      the whole design system
-script.js       film scrub, scroll motion, pinned gallery, form
+motion.js       spring engine, momentum projection, rubber-banding, press
+script.js       film scrub, scroll motion, draggable gallery, menu sheet, form
 media/          hero-scrub.mp4 + poster
 tools/          build + dev-server scripts (not shipped to the page)
 DESIGN.md       why everything is the way it is — read before changing the design

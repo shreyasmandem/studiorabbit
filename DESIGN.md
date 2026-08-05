@@ -69,6 +69,18 @@ uppercase 800 at `0.02em`. 600 still holds an edge on a scrimless page where a h
 serif could not — that was the reason for leaving Instrument Serif, and it survives the
 drop from 800.
 
+**Tracking is a function of size, and it is a token, not a literal.** One letter-spacing
+value across a scale that runs from 10px caps to 5.6rem display is necessarily wrong at
+one end: large type already has all the air it needs and wants pulling in, small type
+wants a little more to stay legible. Six tokens carry it — `--track-display -0.045em`
+through `--track-body -0.006em` to `--track-ui +0.004em` and `--track-micro 0.16em` — and
+leading runs inverse to size alongside them (1.0 on headings, 1.6 on body).
+
+**Nothing sets a px font-size.** `body` is `1rem` and every step above and below it is in
+rem, so a reader who has set their browser text larger gets a larger layout rather than a
+broken one. Verified at a 24px root: the bar grows to 108px, buttons to 60px, nothing
+collides.
+
 Mono is never a costume. It appears on the Bengaluru clock, the coordinates, project
 years and tags — data, not decoration.
 
@@ -106,9 +118,25 @@ called out as generic. What replaced the filler is real information: **the studi
 one office, in one city, and the bar states the hour there** (`Asia/Kolkata`, fixed to
 studio time rather than the visitor's — that is the entire point of showing it).
 
-Links carry a gold underline that measures out from the left like a dimension line. A
-datum rule draws itself across the bar once the page leaves the top, so the bar arrives
-rather than snapping on.
+**The bar is a material, not a strip.** A `backdrop-filter` layer that the page runs
+underneath, masked so both the blur and the tint feather out towards the bottom. A 1px
+rule under floating chrome is a hard divider announcing a region that does not exist; a
+fading edge says only that content is passing under something. The material appears only
+once the page has left the top — before that there is nothing overlapping, so there is
+nothing to separate. Over it, link text takes weight 500 and positive tracking rather
+than flat grey: vibrancy is what holds a word together against a background that is
+moving.
+
+**One rule travels; five do not blink.** A single gold indicator springs between the
+links on the section the reader is actually in — the answer to *where am I*, changing
+rather than being replaced. X and width run on **separate springs**, because one spring
+over a two-dimensional distance desyncs the moment the components disagree.
+
+Nav order follows document order (Studio, Works, Services, Sectors, Real estate). A menu
+that disagrees with the page it describes is a menu you have to read twice.
+
+**While the sheet is open the bar has exactly one live control: the one that closes it.**
+The burger becomes an X in place, and the mark, links, clock and CTA go `inert`.
 
 ## Composition
 
@@ -122,13 +150,17 @@ rather than snapping on.
   the arrow.
 - **Sectors.** Eight square plates, image at 72% under a bottom-weighted gradient, lifting
   on hover. Deep drop shadows instead of borders.
-- **Contact.** Details left, form right. Fields are underlines, not boxes, so the film
-  keeps showing through them.
+- **Contact.** Details left, form right. Fields stay underlines rather than boxes, but
+  they are the one place on the page that becomes a **light material** — blurred and
+  faintly lifted off the film. Everywhere else the film is allowed through unimpeded; a
+  control that disappears over a bright frame is not restraint, it is a broken form.
 
 ## Motion
 
-- Transitions are `.12s` on `cubic-bezier(.25,.46,.45,.94)` — Linear's `ease-out-quad`.
-  Interface motion is quick and unshowy; only reveals and image scales run long.
+- Transitions are `.14s` on `cubic-bezier(.25,.46,.45,.94)` — Linear's `ease-out-quad`.
+  Interface motion is quick and unshowy; only reveals and image scales run long. These
+  survive on hover, focus and one-shot reveals only — anything a reader can manipulate is
+  a spring instead (see **Touch**).
 - Sections settle on entry with an index stagger capped at 350ms.
 - **Entry and exit, not a reveal.** `[data-drift]` blocks are bound to their distance from
   the viewport centre for as long as they are on screen: `--d` runs -1 → 0 → 1 and offsets
@@ -152,7 +184,68 @@ rather than snapping on.
 
   **`body` must use `overflow-x: clip`, never `hidden`.** `hidden` makes body a scroll
   container, and a sticky descendant then positions against that instead of the viewport,
-  which silently killed this gallery — it rendered as bare film with no cards at all.
+  which silently killed this gallery — it rendered as bare film with no cards at all. The
+  same rule is why locking the page for the menu sheet is done on `<html>`.
+
+## Touch
+
+Everything above is motion the page performs. This is motion the reader performs, and it
+obeys a different rule: **it must start from the value on screen, inherit the velocity of
+the gesture before it, and be reversible on any frame.** A fixed-duration transition can
+do none of those, so nothing a reader can take hold of uses one.
+
+`motion.js` is the whole apparatus, ~200 lines and no dependencies:
+
+- **Springs, parameterised as damping ratio + response**, not mass/stiffness/damping.
+  Damping `1.0` is the house default; bounce is spent only where the gesture itself
+  carried momentum. Integrated **analytically** rather than by Euler steps, so the motion
+  is identical at 60Hz and 120Hz — the per-frame lerp this build used to run
+  (`v += (target − v) * 0.12`) moved twice as fast on a fast display, which is a bug you
+  can feel. One shared rAF clock drives every spring on the page.
+- **Momentum projection** — `(v/1000)·d/(1−d)`, the exponential-decay form, not the
+  textbook `v²/2a`, which lands somewhere else entirely.
+- **Rubber-banding**, progressive resistance rather than a hard stop.
+- **A velocity tracker** over a ~90ms window, so a finger held still before release
+  correctly reads as no momentum.
+
+What it buys:
+
+- **The Works strip is an object.** Because the section's spare height *is* the track's
+  overflow, the mapping is exactly 1:1 — so the strip can simply be dragged, and the page
+  scroll follows the finger pixel for pixel (measured: 188px of drag, 188px of scroll).
+  Release and it projects where the throw was going, snaps to the plate nearest *that*,
+  and is handed the release velocity so there is no seam between dragging and animating.
+  Past either end it rubber-bands and springs back exactly to the boundary.
+
+  **Momentum yields the page instantly to anyone else who asks for it.** Every scroll
+  position the section writes is remembered; a position it did not write means a nav
+  link, the keyboard or the scrollbar is steering, and the fling stops. Without this,
+  flicking the strip and then clicking a nav link drags the reader back.
+- **The menu is a sheet**, not a screen. It scales out of the button that opened it,
+  thickens as glass while it arrives (blur radius and scale on the same value), and can
+  be thrown downward at any point including mid-arrival. Dismissal is decided by the
+  **sign of the release velocity**, not by distance, with a position fallback for a slow
+  drag. The scrim thins as the panel travels, so the page comes back as it leaves.
+- **Press answers on pointer-down**, measured at 0ms, never on click. Ten pixels of slop;
+  dragging away cancels and dragging back re-arms. (Anchors need `dragstart` prevented for
+  this — otherwise the browser's own link-drag fires `pointercancel` and tears the gesture
+  down halfway.)
+- **Haptics only on commit**: form sent, form rejected, sheet dismissed. Feedback
+  everywhere is feedback nowhere.
+
+## Preferences
+
+Three independent signals, three different answers — and none of them is "turn the
+interface off".
+
+- **`prefers-reduced-motion`** removes what is vestibular: drift, slide, parallax, scale,
+  depth-of-field, and the pinned gallery. It does **not** blanket-zero every transition,
+  which is what this build used to do. Reveals become a 0.25s cross-fade in place, and a
+  press still answers instantly — it lifts in tone instead of shrinking, because the
+  element only ever learns `[data-pressed]` and CSS decides what that looks like.
+- **`prefers-reduced-transparency`** turns every material frosty: opacity up, blur off.
+- **`prefers-contrast: more`** goes near-solid with defined borders, drops the glyph
+  strokes and text shadows, and pushes the film back to 12%.
 
 ## The film
 
@@ -205,6 +298,20 @@ SynthID. Both left intact.
 
 - **`display` on a `[hidden]` element wins over the UA sheet.** `.drawer { display: grid }`
   shipped the mobile drawer open across the hero on every load. `[hidden]` needs restating.
+- **A per-frame lerp is not frame-rate independent.** `v += (target − v) * 0.12` runs
+  twice as fast on a 120Hz panel. Use a time constant (`1 − e^(−dt/τ)`) or integrate the
+  spring analytically.
+- **Dragging off an `<a>` fires `pointercancel`.** The browser starts its own link-drag
+  and the gesture dies halfway, so cancel-and-return never re-arms. `dragstart` must be
+  prevented on anything with press feedback.
+- **Momentum that writes `scrollY` will fight every other scroll** — anchor links, the
+  keyboard, find-in-page. Remember what you wrote and stand down when the position does
+  not match.
+- **A custom property cannot be transitioned unless it is registered.** `@property` with
+  a `syntax` and `initial-value` is what lets hover and press share one `transform`
+  without either clobbering the other.
+- **A modal needs the controls behind it made `inert`,** not just visually dimmed.
+  `aria-modal` alone still leaves them clickable with a mouse.
 - **A `<source>` that fails raises no event on the `<video>`** — it only leaves
   `networkState` at `NO_SOURCE`. Without a timer the film layer never reveals and the hero
   is a black box.

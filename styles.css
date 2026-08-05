@@ -26,11 +26,27 @@
 
   --ease:  cubic-bezier(.25, .46, .45, .94);
   --out:   cubic-bezier(0.16, 1, 0.3, 1);
+  /* The return leg of a reversible transition, mirrored: the same curve read
+     backwards, so a thing goes home the way it came. */
+  --in:    cubic-bezier(0.7, 0, 0.84, 0);
   --quick: .14s;
 
-  --nav-h: 72px;
+  /* Everything that positions type is in rem, so a reader who has asked for
+     larger text gets a larger layout rather than a broken one. */
+  --nav-h: 4.5rem;
   --wrap:  1180px;
   --pad:   clamp(1.25rem, 5vw, 4rem);
+
+  /* Tracking is a function of size, never a constant. The spacing that keeps a
+     10px cap legible is far too loose at 5rem, where the letters already have
+     all the air they need — one value is necessarily wrong at one end. */
+  --track-display: -0.045em;
+  --track-h2:      -0.038em;
+  --track-h3:      -0.026em;
+  --track-lede:    -0.014em;
+  --track-body:    -0.006em;
+  --track-ui:       0.004em;
+  --track-micro:    0.16em;
 
   /* Three faces, three jobs. Archivo carries identity and display: it holds real
      weight at 800, which a single-weight serif could not, and heavy tight caps are
@@ -47,6 +63,12 @@
   --ts-sm: 0 0 1px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.95), 0 1px 5px rgba(0,0,0,.7);
 }
 
+/* Registered so they are typed values rather than strings — a custom property
+   the browser knows is a length can be transitioned, which is what lets hover
+   and press occupy the same transform without one clobbering the other. */
+@property --lift  { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --press { syntax: "<number>"; inherits: false; initial-value: 1; }
+
 * { box-sizing: border-box; }
 /* `clip` rather than `hidden`: it contains stray overflow without creating a
    scroll container, so the fixed film and sticky behaviour are unaffected. */
@@ -57,9 +79,12 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.62;
-  letter-spacing: -0.011em;
+  /* Not 16px. A reader who has set their browser text larger has said something,
+     and a hard px here overrules them. */
+  font-size: 1rem;
+  line-height: 1.6;
+  letter-spacing: var(--track-body);
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   /* Must be `clip`, not `hidden`. `hidden` makes body a scroll container, and a
      sticky descendant then positions against that instead of the viewport — which
@@ -68,8 +93,12 @@ body {
   overflow-x: clip;
 }
 
-h1, h2, h3 { margin: 0; font-weight: 560; letter-spacing: -0.03em; line-height: 1.0; text-shadow: var(--ts); }
-.display, .h2 { font-family: var(--display); font-weight: 600; letter-spacing: -0.035em; }
+/* Leading runs inverse to size: the bigger the type, the less air a line needs
+   between it and the next one. Hierarchy is built from weight, size and leading
+   together — never from size alone. */
+h1, h2, h3 { margin: 0; font-weight: 560; letter-spacing: var(--track-h3); line-height: 1.14; text-shadow: var(--ts); }
+h1, h2 { line-height: 1.0; }
+.display, .h2 { font-family: var(--display); font-weight: 600; letter-spacing: var(--track-h2); font-optical-sizing: auto; }
 p { margin: 0; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
@@ -98,7 +127,12 @@ a { color: inherit; text-decoration: none; }
   background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 3px);
 }
 
-.nav, main, .foot, .drawer, .progress { position: relative; z-index: 2; }
+.nav, main, .foot, .sheet, .progress { position: relative; z-index: 2; }
+
+/* Without script the reveals never fire, and a page whose content is all at
+   opacity 0 is a blank page. The initial state is only safe to set if
+   something is guaranteed to clear it. */
+.no-js [data-reveal] { opacity: 1; transform: none; }
 
 
 /* ==========================================================================
@@ -138,25 +172,40 @@ a { color: inherit; text-decoration: none; }
   height: var(--nav-h);
   display: flex; align-items: center; gap: 1.5rem;
   padding-inline: var(--pad);
-  transition: background var(--quick) var(--ease);
 }
-/* A feathered band, not a bar — no border, nothing to see the bottom edge of. */
-.nav::before {
-  content: ""; position: absolute; inset: 0 0 -60% 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(5,6,8,0.92) 0%, rgba(5,6,8,0.62) 46%, rgba(5,6,8,0) 100%);
-  opacity: 0.9; transition: opacity var(--quick) var(--ease);
-}
-.nav.stuck::before { opacity: 1; }
-/* Datum line. It draws itself in once the page leaves the top rather than
-   snapping on, so the bar arrives instead of appearing. */
-.nav::after {
-  content: ""; position: absolute; left: var(--pad); right: var(--pad); bottom: 0; height: 1px;
-  background: var(--line); transform: scaleX(0); transform-origin: left;
-  transition: transform 0.6s var(--out);
-}
-.nav.stuck::after { transform: scaleX(1); }
+.locked .nav { padding-right: calc(var(--pad) + var(--sbw, 0px)); }
 
-.mark { display: inline-flex; align-items: center; gap: 0.55rem; text-shadow: var(--ts-sm); }
+/* While the sheet is up, the only live control left in the bar is the one that
+   closes it. Everything else steps back — a modal with working buttons outside
+   it is not a modal. */
+.nav .mark, .nav-links, .clock, .nav-end .btn {
+  transition: opacity 0.28s var(--ease);
+}
+.locked .nav .mark, .locked .nav-links, .locked .clock, .locked .nav-end .btn {
+  opacity: 0; pointer-events: none;
+}
+
+/* A material the page runs underneath, not a bar sitting on top of it.
+
+   The blur and the tint are masked out towards the bottom, which is the whole
+   trick: a 1px rule under a floating header is a hard divider announcing a
+   region that does not exist, whereas a fading edge says only "there is chrome
+   here, and content is passing under it". The mask feathers the glass itself,
+   so the transition happens in the material rather than at a border. */
+.nav::before {
+  content: ""; position: absolute; inset: 0 0 -55% 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(5,6,8,0.80) 0%, rgba(5,6,8,0.52) 48%, rgba(5,6,8,0) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  opacity: 0; transition: opacity 0.32s var(--ease);
+}
+/* At the very top there is nothing overlapping yet, so there is nothing for the
+   material to separate. It arrives only once content is actually passing under. */
+.nav.stuck::before { opacity: 1; }
+
+.mark { display: inline-flex; align-items: center; gap: 0.55rem; text-shadow: var(--ts-sm); transform: scale(var(--press, 1)); }
 .mark-glyph {
   width: 18px; height: 18px; flex: none; color: var(--ink);
   align-self: center; transform-origin: 50% 50%;
@@ -180,58 +229,99 @@ a { color: inherit; text-decoration: none; }
 }
 .mark:hover .mark-name em { color: var(--gold); }
 
-.nav-links { display: flex; gap: clamp(0.5rem, 1.6vw, 1.5rem); margin-left: auto; }
+.nav-links { position: relative; display: flex; gap: clamp(0.5rem, 1.6vw, 1.5rem); margin-left: auto; }
+/* Vibrancy, not grey. Over a translucent material that is changing behind it,
+   flat mid-grey text dissolves; a touch more weight and a touch more tracking
+   hold the word together where opacity alone cannot. */
 .nav-links a {
   position: relative; padding: 0.35rem 0;
-  font-size: 13.5px; font-weight: 450; letter-spacing: 0.005em;
-  color: var(--ink-2); opacity: 0.78; text-shadow: var(--ts-sm);
+  font-size: 0.845rem; font-weight: 500; letter-spacing: var(--track-ui);
+  color: var(--ink-2); opacity: 0.8; text-shadow: var(--ts-sm);
   transition: opacity var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-/* The underline is measured out from the left, the way a dimension line is. */
-.nav-links a::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: var(--gold); transform: scaleX(0); transform-origin: left;
-  transition: transform 0.32s var(--out);
-}
 .nav-links a:hover { opacity: 1; color: var(--ink); }
-.nav-links a:hover::after { transform: scaleX(1); }
+.nav-links a[aria-current="true"] { opacity: 1; color: var(--ink); }
+
+/* One rule that travels, not five that blink. Scaled from a 1px base rather
+   than sized, so it is a compositor transform the whole way across — and X and
+   width run on their own springs, because a single spring over a 2-dimensional
+   distance desyncs the moment the two components disagree. */
+.nav-ind {
+  position: absolute; left: 0; bottom: 0; width: 1px; height: 1px;
+  background: var(--gold); pointer-events: none;
+  transform: translate3d(calc(var(--ix, 0) * 1px), 0, 0) scaleX(var(--iw, 0));
+  transform-origin: left center;
+  opacity: var(--io, 0);
+  box-shadow: 0 0 10px rgba(240, 180, 41, 0.55);
+}
 
 /* Real data, not filler: the studio keeps one office and this is the hour there. */
 .clock { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-right: 0.35rem; }
-.clock-city { font-family: var(--data); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
-.clock-time { font-family: var(--data); font-size: 12px; letter-spacing: 0.06em; color: var(--ink-2); font-variant-numeric: tabular-nums; text-shadow: var(--ts-sm); }
+.clock-city { font-family: var(--data); font-size: 0.5625rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
+.clock-time { font-family: var(--data); font-size: 0.75rem; letter-spacing: 0.06em; color: var(--ink-2); font-variant-numeric: tabular-nums; text-shadow: var(--ts-sm); }
 
 .nav-end { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .nav-links + .nav-end { margin-left: 1.25rem; }
 
-.burger { display: none; width: 38px; height: 38px; border: 1px solid var(--line-2); border-radius: 0; background: rgba(5,6,8,0.5); cursor: pointer; padding: 0; place-items: center; }
-.burger i { display: block; width: 15px; height: 1.5px; background: var(--ink); margin: 3px auto; }
+/* Menu and close are the same control in the same place. Nothing new appears in
+   a corner to dismiss the thing; the button you pressed becomes the way out. */
+.burger {
+  display: none; width: 2.375rem; height: 2.375rem; border: 1px solid var(--line-2);
+  border-radius: 0; background: rgba(5,6,8,0.5); cursor: pointer; padding: 0; place-items: center;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transform: scale(var(--press, 1));
+}
+/* Both bars occupy one grid cell and are held apart by a transform, so closing
+   them into an X is the transform going to zero. Stacking them with margins
+   instead leaves a gap the rotation cannot absorb, and the result reads as a
+   chevron rather than a cross. */
+.burger i {
+  grid-area: 1 / 1;
+  width: 15px; height: 1.5px; background: var(--ink);
+  transition: transform 0.34s var(--out);
+}
+.burger i:first-child { transform: translateY(-3px); }
+.burger i:last-child  { transform: translateY(3px); }
+.burger[aria-expanded="true"] i:first-child { transform: rotate(45deg); }
+.burger[aria-expanded="true"] i:last-child  { transform: rotate(-45deg); }
 
 /* ==========================================================================
    Buttons
    ========================================================================== */
+/* The press is a spring, not a transition: `transform` here is written every
+   frame from JS, so it can be caught and reversed halfway. Hover — which nobody
+   is manipulating — keeps its cheap transition. */
 .btn {
+  position: relative;
   display: inline-flex; align-items: center; gap: 0.6rem;
-  height: 38px; padding-inline: 1rem;
+  height: 2.5rem; padding-inline: 1rem;
   border-radius: 0; border: 1px solid var(--line-2);
-  font-size: 14px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink);
+  font-size: 0.875rem; font-weight: 600; letter-spacing: var(--track-ui); color: var(--ink);
   background: rgba(5,6,8,0.42);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   cursor: pointer; white-space: nowrap; text-shadow: var(--ts-sm);
-  transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease), transform var(--quick) var(--ease);
+  transform: scale(var(--press, 1));
+  transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease),
+              box-shadow var(--quick) var(--ease), filter var(--quick) var(--ease);
 }
+/* The target is larger than the ink. Five pixels of slop around a control costs
+   nothing to look at and is the difference between hitting it and not. */
+.btn::before { content: ""; position: absolute; inset: -5px; }
 .btn:hover { background: rgba(5,6,8,0.68); border-color: rgba(255,255,255,0.42); }
-.btn:active { transform: translateY(1px); }
+.btn:disabled { cursor: default; opacity: 0.62; }
 
 .btn-solid { background: var(--gold); border-color: var(--gold); color: #14100A; font-weight: 700; text-shadow: none; backdrop-filter: none; box-shadow: 0 8px 30px -10px rgba(240,180,41,0.7); }
 .btn-solid:hover { background: var(--gold-lift); border-color: var(--gold-lift); color: #14100A; }
+/* Pressing shortens the throw of the shadow as well as the button — a thing
+   moving towards the surface it sits on sits closer to it. */
+.btn-solid[data-pressed] { box-shadow: 0 3px 14px -8px rgba(240,180,41,0.7); }
 
-.btn-lg { height: 52px; padding-inline: 1.25rem 0.45rem; font-size: 15.5px; }
+.btn-lg { height: 3.25rem; padding-inline: 1.25rem 0.45rem; font-size: 0.97rem; }
 .btn-ghost.btn-lg { padding-inline: 1.5rem; }
 .btn-block { width: 100%; justify-content: space-between; }
 
-.btn-badge { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 0; background: rgba(0,0,0,0.20); transition: transform var(--quick) var(--ease); }
-.btn-badge svg { width: 15px; height: 15px; }
+.btn-badge { display: grid; place-items: center; width: 2.125rem; height: 2.125rem; flex: none; border-radius: 0; background: rgba(0,0,0,0.20); transition: transform var(--quick) var(--ease); }
+.btn-badge svg { width: 0.9375rem; height: 0.9375rem; }
 .btn:hover .btn-badge { transform: translateX(3px); }
 
 /* ==========================================================================
@@ -257,10 +347,10 @@ a { color: inherit; text-decoration: none; }
 
 .hero-tag {
   display: inline-flex; align-items: center; gap: 0.6rem; align-self: flex-start;
-  font-family: var(--data); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  font-family: var(--data); font-size: 0.6875rem; letter-spacing: var(--track-micro); text-transform: uppercase;
   color: var(--ink); text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 2px 16px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.7);
 }
-.hero-tag .dot { width: 6px; height: 6px; border-radius: 0; background: var(--gold); box-shadow: 0 0 12px 2px rgba(240,180,41,0.6); }
+.hero-tag .dot { width: 0.375rem; height: 0.375rem; border-radius: 0; background: var(--gold); box-shadow: 0 0 12px 2px rgba(240,180,41,0.6); }
 
 .hero-panel { align-self: flex-start; max-width: 46rem; }
 
@@ -278,23 +368,23 @@ a { color: inherit; text-decoration: none; }
    same size, and its lower contrast wants a touch more line height. */
 .display {
   font-size: clamp(3rem, 7.8vw, 5.6rem); text-wrap: balance;
-  text-shadow: var(--ts); letter-spacing: -0.045em; line-height: 0.92;
+  text-shadow: var(--ts); letter-spacing: var(--track-display); line-height: 0.92;
 }
 .display .accent { font-style: normal; }
 .display .accent { color: var(--gold); text-shadow: 0 1px 2px rgba(0,0,0,.5), 0 4px 40px rgba(240,180,41,.35); }
 
 .lede {
   margin-top: 1.5rem; max-width: 33rem;
-  font-size: clamp(1.05rem, 1.45vw, 1.2rem); line-height: 1.55; color: var(--ink-2);
-  text-shadow: var(--ts);
+  font-size: clamp(1.05rem, 1.45vw, 1.2rem); line-height: 1.5; letter-spacing: var(--track-lede);
+  color: var(--ink-2); text-shadow: var(--ts);
 }
 
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.25rem; }
 
 .hero-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 3.5rem; }
 .meta-cell { display: flex; flex-direction: column; gap: 0.15rem; }
-.meta-cell .k { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
-.meta-cell .v { font-size: 14px; color: var(--ink-2); text-shadow: var(--ts-sm); }
+.meta-cell .k { font-family: var(--data); font-size: 0.625rem; letter-spacing: var(--track-micro); text-transform: uppercase; color: var(--gold); text-shadow: var(--ts-sm); }
+.meta-cell .v { font-size: 0.875rem; letter-spacing: var(--track-ui); color: var(--ink-2); text-shadow: var(--ts-sm); }
 
 /* ==========================================================================
    Sections
@@ -310,9 +400,9 @@ a { color: inherit; text-decoration: none; }
   gap: clamp(1.5rem, 4vw, 4rem); align-items: end;
   margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
 }
-.chapter { display: block; margin-bottom: 1.1rem; font-family: var(--data); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
-.h2 { font-size: clamp(2.3rem, 5.4vw, 4.2rem); letter-spacing: -0.038em; text-wrap: balance;  text-shadow: var(--ts);}
-.sec-note { font-size: clamp(1rem, 1.25vw, 1.1rem); color: var(--ink-2); max-width: 38ch;  text-shadow: var(--ts);}
+.chapter { display: block; margin-bottom: 1.1rem; font-family: var(--data); font-size: 0.6875rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.h2 { font-size: clamp(2.3rem, 5.4vw, 4.2rem); letter-spacing: var(--track-h2); text-wrap: balance;  text-shadow: var(--ts);}
+.sec-note { font-size: clamp(1rem, 1.25vw, 1.1rem); line-height: 1.55; letter-spacing: var(--track-lede); color: var(--ink-2); max-width: 38ch;  text-shadow: var(--ts);}
 
 [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--out), transform 0.8s var(--out); }
 [data-reveal].seen { opacity: 1; transform: none; }
@@ -322,8 +412,8 @@ a { color: inherit; text-decoration: none; }
    ========================================================================== */
 .rows { display: grid; gap: clamp(2.5rem, 6vw, 4.5rem); }
 .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; max-width: 52rem; }
-.row-n { font-family: var(--data); font-size: 12px; letter-spacing: 0.12em; color: var(--gold); padding-top: 0.55rem;  text-shadow: var(--ts-sm);}
-.row h3 { font-family: var(--display); font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 600; letter-spacing: -0.025em; margin-bottom: 0.65rem; }
+.row-n { font-family: var(--data); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--gold); padding-top: 0.55rem;  text-shadow: var(--ts-sm);}
+.row h3 { font-family: var(--display); font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 600; letter-spacing: var(--track-h3); line-height: 1.12; margin-bottom: 0.65rem; }
 .row p { font-size: 1rem; color: var(--ink-2); max-width: 46ch;  text-shadow: var(--ts);}
 .rows .row:nth-child(even) { margin-left: auto; }
 
@@ -343,13 +433,20 @@ a { color: inherit; text-decoration: none; }
   gap: clamp(1.5rem, 4vh, 3rem);
   overflow: hidden;
 }
+/* Once it can be taken hold of, it has to say so — and it has to stop behaving
+   like text while it is being held. */
 .pin-track {
   display: flex; gap: clamp(1rem, 2.5vw, 2rem);
   padding-inline: max(var(--pad), calc((100vw - var(--wrap)) / 2 + var(--pad)));
   width: max-content;
   transform: translate3d(calc(var(--x, 0) * -1px), 0, 0);
   will-change: transform;
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
 }
+.pinned .pin-track { cursor: grab; }
+.pin.dragging .pin-track { cursor: grabbing; }
+.pin-track img { -webkit-user-drag: none; }
 /* Until JS measures, and on touch, it stays a normal scroller. */
 .pin:not(.pinned) .pin-inner { position: static; height: auto; overflow: visible; }
 .pin:not(.pinned) .pin-track {
@@ -377,9 +474,9 @@ a { color: inherit; text-decoration: none; }
 .work img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--out); }
 .work:hover img { transform: scale(1.045); }
 .work-meta { display: flex; align-items: baseline; gap: 0.85rem; padding-top: 1rem; }
-.work-meta h3 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; }
-.tag { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
-.yr { margin-left: auto; font-family: var(--data); font-size: 11px; color: var(--ink-3);  text-shadow: var(--ts-sm);}
+.work-meta h3 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: var(--track-h3); }
+.tag { font-family: var(--data); font-size: 0.625rem; letter-spacing: var(--track-micro); text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.yr { margin-left: auto; font-family: var(--data); font-size: 0.6875rem; color: var(--ink-3);  text-shadow: var(--ts-sm);}
 
 /* ==========================================================================
    Services — hairlines only
@@ -398,9 +495,9 @@ a { color: inherit; text-decoration: none; }
    type slides. `.svc-go` is excluded because it carries its own transform. */
 .svc li > *:not(.svc-go) { transition: transform var(--quick) var(--ease); }
 .svc li:hover > *:not(.svc-go) { transform: translateX(7px); }
-.svc-n { font-family: var(--data); font-size: 12px; color: var(--gold);  text-shadow: var(--ts-sm);}
-.svc h3 { font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; letter-spacing: -0.028em; margin-bottom: 0.4rem; }
-.svc p { font-size: 15.5px; color: var(--ink-2); max-width: 54ch;  text-shadow: var(--ts);}
+.svc-n { font-family: var(--data); font-size: 0.75rem; color: var(--gold);  text-shadow: var(--ts-sm);}
+.svc h3 { font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; letter-spacing: var(--track-h3); line-height: 1.12; margin-bottom: 0.4rem; }
+.svc p { font-size: 0.97rem; line-height: 1.55; color: var(--ink-2); max-width: 54ch;  text-shadow: var(--ts);}
 .svc-go { color: var(--ink-3); font-size: 1.1rem; transition: transform var(--quick) var(--ease), color var(--quick) var(--ease);  text-shadow: var(--ts-sm);}
 .svc li:hover .svc-go { color: var(--gold); transform: translate(3px, -3px); }
 
@@ -408,19 +505,24 @@ a { color: inherit; text-decoration: none; }
    Sectors — bare plates
    ========================================================================== */
 .sect-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(0.75rem, 1.6vw, 1.25rem); }
+/* Hover and press are separate channels on one transform: the lift is a slow
+   CSS transition nobody is manipulating, the scale is written every frame by a
+   spring. Multiplying them in one declaration keeps both, where a second
+   `transform` rule would silently throw one away. */
 .sect {
   position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 0;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 0.15rem;
   padding: 1.1rem; isolation: isolate;
   box-shadow: 0 24px 60px -28px rgba(0,0,0,0.85);
-  transition: transform 0.5s var(--out);
+  transform: translate3d(0, var(--lift, 0px), 0) scale(var(--press, 1));
+  transition: --lift 0.5s var(--out);
 }
-.sect:hover { transform: translateY(-4px); }
+.sect:hover { --lift: -4px; }
 .sect img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; transition: opacity 0.5s var(--ease), transform 1s var(--out); }
 .sect:hover img { opacity: 1; transform: scale(1.06); }
 .sect::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(5,6,8,0.94) 6%, rgba(5,6,8,0.42) 48%, rgba(5,6,8,0.06) 100%); }
-.sect-n { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; color: var(--gold);  text-shadow: var(--ts-sm);}
-.sect-t { font-size: 1.02rem; font-weight: 530;  text-shadow: var(--ts-sm);}
+.sect-n { font-family: var(--data); font-size: 0.625rem; letter-spacing: var(--track-micro); color: var(--gold);  text-shadow: var(--ts-sm);}
+.sect-t { font-size: 1.02rem; font-weight: 530; letter-spacing: var(--track-ui);  text-shadow: var(--ts-sm);}
 .sect-more { justify-content: center; align-items: center; text-align: center; border: 1px solid var(--line); }
 .sect-more .sect-n { font-size: 1.7rem; }
 
@@ -432,8 +534,8 @@ a { color: inherit; text-decoration: none; }
 
 .cdl { margin: 3rem 0 0; display: grid; gap: 1.4rem; }
 .cdl > div { display: grid; gap: 0.3rem; }
-.cdl dt { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
-.cdl dd { margin: 0; font-size: 15px; color: var(--ink-2);  text-shadow: var(--ts);}
+.cdl dt { font-family: var(--data); font-size: 0.625rem; letter-spacing: var(--track-micro); text-transform: uppercase; color: var(--gold);  text-shadow: var(--ts-sm);}
+.cdl dd { margin: 0; font-size: 0.9375rem; letter-spacing: var(--track-ui); color: var(--ink-2);  text-shadow: var(--ts);}
 .cdl a { border-bottom: 1px solid var(--line-2); }
 .cdl a:hover { color: var(--gold); border-color: var(--gold); }
 
@@ -441,48 +543,137 @@ a { color: inherit; text-decoration: none; }
 .cform { display: grid; gap: 1.6rem; align-content: start; }
 .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
 .fld { display: grid; gap: 0.45rem; margin: 0; }
-.fld label { font-family: var(--data); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3);  text-shadow: var(--ts-sm);}
+/* A field has to be findable before it can be filled. Everywhere else on this
+   page the film is allowed through unimpeded, but a control that vanishes over
+   a bright frame is not restraint, it is a broken form — so the inputs are the
+   one place that becomes a light material: blurred, faintly lifted, and read
+   as the interactive layer rather than as part of the picture. */
+.fld label {
+  font-family: var(--data); font-size: 0.625rem; letter-spacing: var(--track-micro);
+  text-transform: uppercase; color: var(--ink-2); font-weight: 500; text-shadow: var(--ts-sm);
+}
 .fld input, .fld select, .fld textarea {
-  width: 100%; font: inherit; font-size: 15.5px; color: var(--ink);
-  background: rgba(5,6,8,0.30); border: 0; border-bottom: 1px solid var(--line-2);
+  width: 100%; font: inherit; font-size: 0.97rem; color: var(--ink);
+  background: rgba(5,6,8,0.52); border: 0; border-bottom: 1px solid var(--line-2);
+  backdrop-filter: blur(14px) saturate(130%); -webkit-backdrop-filter: blur(14px) saturate(130%);
   border-radius: 0; padding: 0.6rem 0.65rem;
   transition: border-color var(--quick) var(--ease), background var(--quick) var(--ease);
 }
+.fld input:hover, .fld select:hover, .fld textarea:hover { background: rgba(5,6,8,0.62); }
 .fld textarea { resize: vertical; min-height: 6.5rem; }
 .fld select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%); background-position: calc(100% - 16px) 56%, calc(100% - 11px) 56%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
 .fld select option { background: #0C0D10; color: var(--ink); }
-.fld input:focus, .fld select:focus, .fld textarea:focus { outline: none; border-bottom-color: var(--gold); background: rgba(5,6,8,0.55); }
+.fld input:focus, .fld select:focus, .fld textarea:focus { outline: none; border-bottom-color: var(--gold); background: rgba(5,6,8,0.74); }
 .fld.bad input, .fld.bad textarea { border-bottom-color: var(--bad); }
-.ferr { font-size: 12.5px; color: var(--bad); min-height: 1em;  text-shadow: var(--ts-sm);}
-.fstatus { font-size: 13.5px; color: var(--ink-2); min-height: 1.2em;  text-shadow: var(--ts-sm);}
+.ferr {
+  font-size: 0.78rem; letter-spacing: var(--track-ui); color: var(--bad); min-height: 1em;
+  text-shadow: var(--ts-sm);
+  opacity: 0; transform: translateY(-2px);
+  transition: opacity var(--quick) var(--ease), transform var(--quick) var(--ease);
+}
+.fld.bad .ferr { opacity: 1; transform: none; }
+
+/* Four kinds of feedback, and they must not look like one thing. Status is
+   neutral and in flight, completion is the studio's own gold, a warning is the
+   form telling you it is short, an error is a field that is wrong. */
+.fstatus { font-size: 0.845rem; letter-spacing: var(--track-ui); color: var(--ink-3); min-height: 1.2em;  text-shadow: var(--ts-sm);}
+.fstatus[data-state="busy"] { color: var(--ink-2); }
+.fstatus[data-state="warn"] { color: var(--bad); }
+.fstatus[data-state="done"] { color: var(--gold-lift); }
 
 /* ==========================================================================
    Footer
    ========================================================================== */
 .foot { padding-block: 4rem 3rem; }
 .foot-in { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; align-items: baseline; }
-.foot p { font-size: 13.5px; color: var(--ink-3);  text-shadow: var(--ts-sm);}
-.foot-legal { margin-left: auto; font-family: var(--data); font-size: 11px; }
+.foot p { font-size: 0.845rem; letter-spacing: var(--track-ui); color: var(--ink-3);  text-shadow: var(--ts-sm);}
+.foot-legal { margin-left: auto; font-family: var(--data); font-size: 0.6875rem; }
 
 /* ==========================================================================
    Progress
    ========================================================================== */
 .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; z-index: 120; background: rgba(255,255,255,0.07); }
-.progress i { display: block; height: 100%; width: calc(var(--film-p, 0) * 100%); background: linear-gradient(90deg, rgba(240,180,41,0.35), var(--gold-lift)); }
+/* scaleX, not width. Width is laid out; a transform is composited — and this
+   one is written on every scroll frame, which is the worst possible place to
+   ask the browser to reflow. */
+.progress i {
+  display: block; height: 100%; width: 100%;
+  transform: scaleX(var(--film-p, 0)); transform-origin: left center;
+  background: linear-gradient(90deg, rgba(240,180,41,0.35), var(--gold-lift));
+}
 
 /* ==========================================================================
-   Drawer
+   Menu sheet
+
+   Two things are true of this panel at once: it is glass, and it is an object
+   with a position. So the blur radius and the scale run off the same 0→1 value
+   — the material thickens as it arrives instead of a finished rectangle fading
+   up — and a separate offset lets a finger push it around while that happens.
+
+   --sheet   0 closed → 1 open, driven by a spring
+   --sheet-y drag offset in px, its own spring, live during the gesture
    ========================================================================== */
-.drawer[hidden] { display: none; }
-.drawer {
-  position: fixed; inset: 0; z-index: 99;
-  background: rgba(5,6,8,0.86); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
-  display: grid; align-content: center; gap: 0.25rem; padding: 1.5rem var(--pad);
+.sheet[hidden] { display: none; }
+.sheet { position: fixed; inset: 0; z-index: 99; }
+
+/* Dim to focus. This is a modal task, so the page behind it goes back and
+   quiet — the opposite call from a parallel panel, which would keep the flow
+   open and take no scrim at all. */
+.sheet-scrim {
+  position: absolute; inset: 0;
+  background: rgba(4, 5, 7, 0.62);
+  opacity: calc(var(--sheet, 0) * (1 - var(--sheet-d, 0)));
 }
-.drawer nav { display: grid; }
-.drawer a { padding: 0.85rem 0; font-family: var(--display); font-weight: 600; font-size: clamp(1.9rem, 7.5vw, 2.8rem); letter-spacing: -0.035em; text-transform: uppercase; }
-.drawer a:hover { color: var(--gold); }
-.drawer-meta { margin-top: 2rem; font-family: var(--data); font-size: 11px; color: var(--ink-3); line-height: 1.9; }
+
+.sheet-panel {
+  position: absolute; inset: 0;
+  display: grid; align-content: center; gap: 0.25rem; padding: 1.5rem var(--pad);
+  /* Heavy enough that display type on the page underneath does not ghost
+     through it. A modal surface may be glass, but it is the top of the stack
+     and nothing below it is meant to be read. */
+  background: rgba(5, 6, 8, calc(0.30 + var(--sheet, 0) * 0.60));
+  backdrop-filter: blur(calc(var(--sheet, 0) * 40px)) saturate(140%);
+  -webkit-backdrop-filter: blur(calc(var(--sheet, 0) * 40px)) saturate(140%);
+  /* A big surface reads as thick: heavier blur and a deeper shadow than a chip
+     would take. The bright top edge is light catching the near face of it. */
+  box-shadow: 0 -30px 90px -20px rgba(0, 0, 0, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, calc(var(--sheet, 0) * 0.14));
+  opacity: calc(var(--sheet, 0) * (1 - var(--sheet-d, 0) * 0.45));
+  /* transform-origin is set from JS to the centre of the button that opened it:
+     it grows out of its own trigger and collapses back into it. */
+  transform:
+    translate3d(0, calc(var(--sheet-y, 0px) + (1 - var(--sheet, 0)) * 14px), 0)
+    scale(calc(0.94 + var(--sheet, 0) * 0.06));
+  will-change: transform, opacity, backdrop-filter;
+  touch-action: none;
+}
+
+/* The handle is the affordance. Without it the panel is a screen; with it, it
+   is a thing you can take hold of and throw away. */
+.sheet-grab {
+  justify-self: center; width: 2.5rem; height: 3px; margin-bottom: 1.75rem;
+  background: var(--line-2); border-radius: 3px;
+}
+
+.sheet-panel nav { display: grid; }
+.sheet-panel a {
+  padding: 0.85rem 0; font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.9rem, 7.5vw, 2.8rem); letter-spacing: var(--track-display);
+  line-height: 1.05; text-transform: uppercase;
+  transform: scale(var(--press, 1)); transform-origin: left center;
+  transition: color var(--quick) var(--ease);
+}
+.sheet-panel a:hover, .sheet-panel a[data-pressed] { color: var(--gold); }
+.drawer-meta { margin-top: 2rem; font-family: var(--data); font-size: 0.6875rem; color: var(--ink-3); line-height: 1.9; }
+
+/* Locking the page for the sheet must not shunt the layout sideways when the
+   scrollbar goes; the gutter it leaves behind is measured and given back.
+
+   The lock lives on <html>, not <body>. Giving body `overflow: hidden` would
+   make it a scroll container, and a sticky descendant then measures against
+   that instead of the viewport — which is what silently killed the pinned
+   gallery once already. */
+html.locked { overflow: hidden; padding-right: var(--sbw, 0px); }
 
 /* ==========================================================================
    Breakpoints
@@ -514,13 +705,84 @@ a { color: inherit; text-decoration: none; }
   .btn-solid.btn-lg { width: 100%; }
 }
 
+/* A phone held sideways. The sheet owns the vertical gesture, so its contents
+   have to fit without scrolling — they get smaller rather than unreachable. */
+@media (max-height: 560px) {
+  .sheet-panel a { font-size: clamp(1.1rem, 4.4vh, 1.6rem); padding-block: 0.4rem; }
+  .sheet-grab { margin-bottom: 0.9rem; }
+  .drawer-meta { margin-top: 1rem; line-height: 1.6; }
+}
+
 /* ==========================================================================
-   Reduced motion
+   Preferences
+
+   Three independent signals, three different answers. None of them is "turn
+   the interface off".
    ========================================================================== */
+
+/* Reduced motion is not no feedback — it is feedback that does not move you.
+   Everything vestibular goes: parallax, drift, slide, scale, depth-of-field.
+   Everything that carries meaning stays, expressed in tone and opacity, which
+   is why this block does NOT blanket-zero every transition on the page. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  [data-slide], .display[data-slide], .h2[data-slide] { transform: none; opacity: 1; filter: none; }
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-  [data-reveal] { opacity: 1; transform: none; }
-  [data-drift] { transform: none; }
+
+  [data-drift], [data-slide],
+  .display[data-slide], .h2[data-slide] { transform: none; opacity: 1; filter: none; }
+
+  /* A cross-fade in place, not a rise. */
+  [data-reveal] { transform: none; transition: opacity 0.25s var(--ease); }
+
+  /* The press still answers instantly — it lifts in tone instead of shrinking. */
+  .btn, .burger, .mark, .sect, .sheet-panel a { transform: none; }
+  [data-pressed] { filter: brightness(1.22); }
+  .sect { transition: none; }
+  .sect:hover img, .work:hover img { transform: none; }
+  .svc li:hover > *:not(.svc-go) { transform: none; }
+  .btn:hover .btn-badge, .svc li:hover .svc-go { transform: none; }
+
+  /* The sheet arrives as glass thickening in place — no travel, no scale. */
+  .sheet-panel { transform: none; transition: opacity 0.2s var(--ease); }
+  .burger i { transition: none; }
+  .nav-ind { transition: none; }
+}
+
+/* Frost, not glass. The material stays a material — it just stops being
+   see-through, because what was behind it was the point of the blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .nav::before {
+    background: rgba(5, 6, 8, 0.97);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    -webkit-mask-image: none; mask-image: none;
+    inset: 0;
+  }
+  .btn { background: rgba(5, 6, 8, 0.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .burger { background: rgba(5, 6, 8, 0.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .sheet-panel {
+    background: rgba(5, 6, 8, 0.985);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .fld input, .fld select, .fld textarea { background: rgba(5, 6, 8, 0.92); }
+  .film-el { opacity: 0.18; }
+}
+
+/* Near-solid surfaces with an edge you can actually find, and ink that is not
+   asked to hold itself together with a shadow. */
+@media (prefers-contrast: more) {
+  :root {
+    --ink-2: #F4F7FA;
+    --ink-3: #D2D8E0;
+    --line: rgba(255, 255, 255, 0.42);
+    --line-2: rgba(255, 255, 255, 0.68);
+    --ts: none;
+    --ts-sm: none;
+  }
+  .film-el { opacity: 0.12; }
+  .nav::before { background: rgba(5, 6, 8, 0.97); -webkit-mask-image: none; mask-image: none; inset: 0; }
+  .nav.stuck::before { border-bottom: 1px solid var(--line); }
+  .btn { background: #0B0D10; border-color: var(--line-2); }
+  .sheet-panel { background: rgba(5, 6, 8, 0.99); }
+  .sect::after { background: linear-gradient(to top, rgba(5,6,8,0.98) 10%, rgba(5,6,8,0.72) 55%, rgba(5,6,8,0.35) 100%); }
+  .display, .h2 { -webkit-text-stroke: 0; }
+  .fld input, .fld select, .fld textarea { background: #0B0D10; border: 1px solid var(--line-2); }
 }

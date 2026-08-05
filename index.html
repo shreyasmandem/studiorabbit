@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Studiorabbit — Architecture, Interiors &amp; Real Estate · Bengaluru since 1983</title>
 <meta name="description" content="Studiorabbit is a Bengaluru studio practising architecture, interior design, project management and real estate advisory. Founded 1983 in Koramangala. Formerly Interiorabbit." />
 <meta name="theme-color" content="#08090A" />
+<meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2308090A'/%3E%3Cpath d='M12 4.6A7.4 7.4 0 0 1 19.4 12H12z' fill='%23F0B429'/%3E%3Ccircle cx='12' cy='12' r='7.4' fill='none' stroke='%23F2F0EC' stroke-width='1.15'/%3E%3Cpath d='M12 0.6v6.2M12 17.2v6.2M0.6 12h6.2M17.2 12h6.2' stroke='%23F2F0EC' stroke-width='1.15'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&family=Schibsted+Grotesk:wght@400..700&family=Azeret+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css" />
+<script>document.documentElement.classList.remove('no-js');</script>
 </head>
 <body>
 <!--
@@ -23,6 +25,10 @@ is carried entirely by a tight shadow on the glyphs themselves.
 MOTION: Blocks slide in and back out against their distance from the viewport centre, and
 the Works gallery converts vertical scroll into horizontal travel while it holds the
 viewport. Nothing moves on its own — every motion on this page is paid for by scrolling.
+TOUCH: Anything the reader can take hold of runs on a spring (motion.js): it starts from
+the value on screen, inherits the velocity of the gesture before it, and can be grabbed
+and reversed on any frame. The Works strip is a physical object — drag it and the page
+scroll follows the finger 1:1; flick it and it lands where the throw was going.
 REGISTER: Linear's restraint (weight-560 display, hairline rules, .14s transitions),
 carrying Studiorabbit's gold.
 -->
@@ -53,9 +59,13 @@ carrying Studiorabbit's gold.
     <span class="mark-name">Studio<em>rabbit</em></span>
   </a>
 
+  <!-- The rule is one element that springs between the links, not five that
+       fade. A single travelling mark reads as one answer changing; five
+       independent fades read as five things blinking. -->
   <nav class="nav-links" aria-label="Primary">
-    <a href="#works">Works</a>
+    <i class="nav-ind" aria-hidden="true"></i>
     <a href="#studio">Studio</a>
+    <a href="#works">Works</a>
     <a href="#services">Services</a>
     <a href="#sectors">Sectors</a>
     <a href="#land">Real&nbsp;estate</a>
@@ -73,16 +83,23 @@ carrying Studiorabbit's gold.
   </div>
 </header>
 
-<div class="drawer" id="drawer" hidden>
-  <nav aria-label="All sections">
-    <a href="#works">Works</a>
-    <a href="#studio">Studio</a>
-    <a href="#services">Services</a>
-    <a href="#sectors">Sectors</a>
-    <a href="#land">Real estate</a>
-    <a href="#contact">Contact</a>
-  </nav>
-  <p class="drawer-meta">12°56'06"N&nbsp;&nbsp;77°37'25"E<br>Koramangala, Bengaluru</p>
+<!-- A sheet, not a screen. It scales out of the button that opened it, and the
+     same button — in the same place, now an X — is how you get out. It can also
+     simply be thrown downward, at any point, including mid-arrival. -->
+<div class="sheet" id="drawer" hidden>
+  <div class="sheet-scrim" data-sheet-scrim aria-hidden="true"></div>
+  <div class="sheet-panel" data-sheet-panel role="dialog" aria-modal="true" aria-label="Menu" tabindex="-1">
+    <span class="sheet-grab" aria-hidden="true"></span>
+    <nav aria-label="All sections">
+      <a href="#studio">Studio</a>
+      <a href="#works">Works</a>
+      <a href="#services">Services</a>
+      <a href="#sectors">Sectors</a>
+      <a href="#land">Real estate</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <p class="drawer-meta">12°56'06"N&nbsp;&nbsp;77°37'25"E<br>Koramangala, Bengaluru</p>
+  </div>
 </div>
 
 <main id="main">
@@ -173,8 +190,8 @@ carrying Studiorabbit's gold.
             <span class="chapter">2.0 &nbsp;Selected work</span>
             <h2 class="h2" data-reveal>Prime works.</h2>
           </div>
-          <p class="sec-note" data-reveal>Keep scrolling — the strip travels sideways, then
-          hands you back to the page. Photography is indicative; plates are being reshot.</p>
+          <p class="sec-note" data-reveal>Keep scrolling and the strip travels sideways — or
+          take hold of it and throw it. Photography is indicative; plates are being reshot.</p>
         </div>
       </div>
 
@@ -436,6 +453,7 @@ carrying Studiorabbit's gold.
 <!-- Reports scroll position through the walkthrough, including the fold back out. -->
 <div class="progress" data-progress aria-hidden="true"><i></i></div>
 
+<script src="motion.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
